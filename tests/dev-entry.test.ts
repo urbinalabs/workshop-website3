@@ -13,7 +13,7 @@ describe('dev entrypoint', () => {
 
   it('formats the browser title from the student profile', () => {
     expect(siteTitle(loadSiteConfig())).toBe(
-      'Bertram Gilfoyle | Systems Architect | Pied Piper Hacker Hostel',
+      'Yamil Urbina | Platform Engineer | Mexico City, Mexico',
     )
   })
 })
