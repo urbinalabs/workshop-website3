@@ -1,0 +1,56 @@
+[tools]
+node = "22.22"
+trivy = "0.70"
+gh = "2.83"
+
+[env]
+_.path = ["./node_modules/.bin"]
+
+[tasks.install-dependencies]
+description = "Install project dependencies"
+run = "npm install"
+
+[tasks.start-development-server]
+description = "Start the local website development server"
+run = "trap 'exit 0' INT TERM; npm run dev; status=$?; if [ \"$status\" -eq 130 ]; then exit 0; fi; exit \"$status\""
+
+[tasks.check-formatting]
+description = "Check code formatting"
+run = "npm run format"
+
+[tasks.check-types]
+description = "Check TypeScript and Vue types"
+run = "npm run typecheck"
+
+[tasks.test-website]
+description = "Test the website"
+run = "npm run test"
+
+[tasks.generate-coverage-report]
+description = "Run unit tests and generate coverage reports"
+run = "npm run coverage"
+
+[tasks.scan-vulnerabilities]
+description = "Scan dependencies and secrets with Trivy"
+run = "trivy fs --scanners vuln,secret --include-dev-deps ."
+
+[tasks.configure-github-repository]
+description = "Configure GitHub repository settings and main branch protection"
+run = "scripts/configure-github-repository.sh"
+
+[tasks.build-static-website]
+description = "Build the static website into dist"
+run = "npm run build"
+
+[tasks.preview-static-website]
+description = "Preview the built static website"
+run = "trap 'exit 0' INT TERM; npm run preview; status=$?; if [ \"$status\" -eq 130 ]; then exit 0; fi; exit \"$status\""
+
+[tasks.verify-project]
+description = "Run all project verification checks"
+run = [
+  "npm run format",
+  "npm run typecheck",
+  "npm run test",
+  "npm run build",
+]

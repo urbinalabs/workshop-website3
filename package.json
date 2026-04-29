@@ -1,0 +1,42 @@
+{
+  "name": "workshop-website",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "format": "prettier --check .",
+    "format:fix": "prettier --write .",
+    "typecheck": "vue-tsc --noEmit",
+    "test": "vitest run",
+    "coverage": "vitest run --coverage",
+    "build": "vite build && node --import tsx scripts/build-static.ts",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@fortawesome/fontawesome-svg-core": "7.0.1",
+    "@fortawesome/free-brands-svg-icons": "7.0.1",
+    "@fortawesome/free-solid-svg-icons": "7.0.1",
+    "@fortawesome/vue-fontawesome": "3.1.1",
+    "@vue/server-renderer": "3.5.21",
+    "bulma": "1.0.4",
+    "gray-matter": "4.0.3",
+    "markdown-it": "14.1.1",
+    "vue": "3.5.21"
+  },
+  "devDependencies": {
+    "@types/markdown-it": "14.1.2",
+    "@types/node": "22.15.30",
+    "@vitejs/plugin-vue": "6.0.1",
+    "@vitest/coverage-v8": "3.2.4",
+    "@vue/test-utils": "2.4.6",
+    "jsdom": "26.1.0",
+    "prettier": "3.5.3",
+    "set-in": "2.0.1",
+    "tsx": "4.20.5",
+    "typescript": "5.9.2",
+    "vite": "7.3.2",
+    "vitest": "3.2.4",
+    "vue-tsc": "3.0.6"
+  }
+}

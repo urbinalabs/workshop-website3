@@ -1,0 +1,124 @@
+name: Static Website
+
+# Required GitHub configuration:
+# - Secret: SONAR_TOKEN
+# - Variables: AWS_REGION, AWS_ROLE_ARN, S3_BUCKET_NAME, CLOUDFRONT_DISTRIBUTION_ID
+#
+# The deploy job only runs after changes are merged into main.
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+concurrency:
+  group: static-website-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: '22.22'
+  WEBSITE_ARTIFACT_NAME: static-website
+  AWS_REGION: ${{ vars.AWS_REGION }}
+  S3_BUCKET_NAME: ${{ vars.S3_BUCKET_NAME }}
+  CLOUDFRONT_DISTRIBUTION_ID: ${{ vars.CLOUDFRONT_DISTRIBUTION_ID }}
+
+jobs:
+  verify-static-website:
+    name: Verify static website
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Download repository
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Install Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install project dependencies
+        run: npm ci
+
+      - name: Check code formatting
+        run: npm run format
+
+      - name: Check TypeScript types
+        run: npm run typecheck
+
+      - name: Run unit tests
+        run: npm run test
+
+      - name: Generate test coverage
+        run: npm run coverage
+
+      - name: Analyze quality and coverage with SonarCloud
+        uses: SonarSource/sonarqube-scan-action@v7
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+
+      - name: Build static website
+        run: npm run build
+
+      - name: Store static website artifact
+        uses: actions/upload-artifact@v5
+        with:
+          name: ${{ env.WEBSITE_ARTIFACT_NAME }}
+          path: dist
+          if-no-files-found: error
+
+      - name: Scan files with Trivy
+        uses: aquasecurity/trivy-action@v0.35.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,secret
+          exit-code: '1'
+
+  deploy-static-website:
+    name: Deploy static website
+    runs-on: ubuntu-24.04
+    needs: verify-static-website
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Download static website artifact
+        uses: actions/download-artifact@v6
+        with:
+          name: ${{ env.WEBSITE_ARTIFACT_NAME }}
+          path: dist
+
+      - name: Connect to AWS
+        uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Upload static assets to S3
+        run: |
+          aws s3 sync dist/assets "s3://${S3_BUCKET_NAME}/assets" \
+            --delete \
+            --cache-control "public,max-age=31536000,immutable"
+
+      - name: Upload website pages to S3
+        run: |
+          aws s3 sync dist "s3://${S3_BUCKET_NAME}" \
+            --delete \
+            --exclude "assets/*" \
+            --cache-control "no-cache"
+
+      - name: Refresh CloudFront cache
+        run: |
+          aws cloudfront create-invalidation \
+            --distribution-id "${CLOUDFRONT_DISTRIBUTION_ID}" \
+            --paths "/*"
